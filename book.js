@@ -142,7 +142,8 @@ function step(F, dt) {
 }
 function draw(F) {
   const { p, n, w, strips } = F, tip = p[n];
-  const ang = strips.map((_, k) => Math.atan2(p[k + 1].z - p[k].z, p[k + 1].x - p[k].x));
+  // a strip lying on the left is at 180 degrees: keep a slight dip there above 180, or the joint between +180 and -180 averages to 0 and goes dark
+  const ang = strips.map((_, k) => { const a = Math.atan2(p[k + 1].z - p[k].z, p[k + 1].x - p[k].x); return a < -Math.PI / 2 ? a + 2 * Math.PI : a; });
   strips.forEach((s, k) => {
     const a = p[k], b = p[k + 1], mix = clamp((b.x / LEN + 1) / 2, 0, 1), lift = .4 + .45 * ((N - F.i) * mix + F.i * (1 - mix));
     s.el.style.transform = `translate3d(${a.x * w * u}px,0,${(a.z * w + lift) * u}px) rotateY(${-ang[k]}rad)`;
@@ -177,8 +178,9 @@ function go(c, sd, quiet) {
   } else {
     // long jumps: riffle the first four and last two, the rest travel hidden under the fourth
     const skip = todo.length > 6 && !todo.every(i => LEAVES[i].stay); // letter slides all turn in the open
-    queue = skip ? [...todo.slice(0, 4), ...todo.slice(-2)] : todo;
-    hidden = skip ? { on: todo[3], list: todo.slice(4, -2) } : null; nextLaunch = 0;
+    const end = c ? -2 : -3; // the way back to the cover shows the index too, because the cover has a window
+    queue = skip ? [...todo.slice(0, 4), ...todo.slice(end)] : todo;
+    hidden = skip ? { on: todo[3], list: todo.slice(4, end) } : null; nextLaunch = 0;
   }
   label(); kick();
 }
