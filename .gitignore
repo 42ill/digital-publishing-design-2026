@@ -1,0 +1,9 @@
+.DS_Store
+.claude/
+
+# sticker pictures from an earlier version, no longer on any page
+assets/flower.png
+assets/flower-back.png
+assets/knight.png
+assets/knight-back.png
+assets/p01-tile.jpg

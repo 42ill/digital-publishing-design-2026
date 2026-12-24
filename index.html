@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selected works flipbook</title>
+<meta name="claude:search" content="A full-screen square portfolio book you turn by dragging, clicking or using the arrow keys. Pages bend like real paper, and a frosted sheet sits between the cover and the index. The text switches between English and Traditional Chinese. Three.js pieces sit on the pages: paper samples, a jacket that wraps a book, and cardboard letters that stand up as a knight. Hovering the cover title raises a quick navigation table. Drawn in the style of architectural drawing sheets in black, white and grey; also called a page-flip book, PDF flipbook or interactive lookbook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+French+Canon&display=swap">
+<link rel="stylesheet" href="book.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="stage" aria-label="Portfolio‖作品集">
+  <div id="book">
+    <div id="blockL" class="block off"></div><div id="blockR" class="block off"></div>
+    <div id="flat"></div>
+    <div id="ghost" aria-hidden="true"></div>
+    <div id="shade"></div>
+    <div id="scene" aria-hidden="true"></div>
+  </div>
+</main>
+<nav id="bar" aria-label="Page turning‖翻頁">
+  <button id="lang"></button>
+  <button id="prev" aria-label="Previous page‖上一頁"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <p id="where" aria-live="polite"></p>
+  <button id="next" aria-label="Next page‖下一頁"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="full" aria-label="Full screen‖全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</nav>
+<dialog id="viewer">
+  <svg class="axes" viewBox="0 0 600 600" aria-hidden="true"><path stroke-opacity=".26" d="M12 12H588V588H12ZM12 546H588"/><path stroke-opacity=".5" d="M12 300H588M300 12V546"/><path stroke-opacity=".38" d="M47.5 50h5M50 47.5v5M47.5 100h5M50 97.5v5M47.5 150h5M50 147.5v5M47.5 200h5M50 197.5v5M47.5 250h5M50 247.5v5M47.5 350h5M50 347.5v5M47.5 400h5M50 397.5v5M47.5 450h5M50 447.5v5M47.5 500h5M50 497.5v5M97.5 50h5M100 47.5v5M97.5 100h5M100 97.5v5M97.5 150h5M100 147.5v5M97.5 200h5M100 197.5v5M97.5 250h5M100 247.5v5M97.5 350h5M100 347.5v5M97.5 400h5M100 397.5v5M97.5 450h5M100 447.5v5M97.5 500h5M100 497.5v5M147.5 50h5M150 47.5v5M147.5 100h5M150 97.5v5M147.5 150h5M150 147.5v5M147.5 200h5M150 197.5v5M147.5 250h5M150 247.5v5M147.5 350h5M150 347.5v5M147.5 400h5M150 397.5v5M147.5 450h5M150 447.5v5M147.5 500h5M150 497.5v5M197.5 50h5M200 47.5v5M197.5 100h5M200 97.5v5M197.5 150h5M200 147.5v5M197.5 200h5M200 197.5v5M197.5 250h5M200 247.5v5M197.5 350h5M200 347.5v5M197.5 400h5M200 397.5v5M197.5 450h5M200 447.5v5M197.5 500h5M200 497.5v5M247.5 50h5M250 47.5v5M247.5 100h5M250 97.5v5M247.5 150h5M250 147.5v5M247.5 200h5M250 197.5v5M247.5 250h5M250 247.5v5M247.5 350h5M250 347.5v5M247.5 400h5M250 397.5v5M247.5 450h5M250 447.5v5M247.5 500h5M250 497.5v5M347.5 50h5M350 47.5v5M347.5 100h5M350 97.5v5M347.5 150h5M350 147.5v5M347.5 200h5M350 197.5v5M347.5 250h5M350 247.5v5M347.5 350h5M350 347.5v5M347.5 400h5M350 397.5v5M347.5 450h5M350 447.5v5M347.5 500h5M350 497.5v5M397.5 50h5M400 47.5v5M397.5 100h5M400 97.5v5M397.5 150h5M400 147.5v5M397.5 200h5M400 197.5v5M397.5 250h5M400 247.5v5M397.5 350h5M400 347.5v5M397.5 400h5M400 397.5v5M397.5 450h5M400 447.5v5M397.5 500h5M400 497.5v5M447.5 50h5M450 47.5v5M447.5 100h5M450 97.5v5M447.5 150h5M450 147.5v5M447.5 200h5M450 197.5v5M447.5 250h5M450 247.5v5M447.5 350h5M450 347.5v5M447.5 400h5M450 397.5v5M447.5 450h5M450 447.5v5M447.5 500h5M450 497.5v5M497.5 50h5M500 47.5v5M497.5 100h5M500 97.5v5M497.5 150h5M500 147.5v5M497.5 200h5M500 197.5v5M497.5 250h5M500 247.5v5M497.5 350h5M500 347.5v5M497.5 400h5M500 397.5v5M497.5 450h5M500 447.5v5M497.5 500h5M500 497.5v5M547.5 50h5M550 47.5v5M547.5 100h5M550 97.5v5M547.5 150h5M550 147.5v5M547.5 200h5M550 197.5v5M547.5 250h5M550 247.5v5M547.5 350h5M550 347.5v5M547.5 400h5M550 397.5v5M547.5 450h5M550 447.5v5M547.5 500h5M550 497.5v5M20 298v4M40 298v4M60 298v4M80 298v4M100 298v4M120 298v4M140 298v4M160 298v4M180 298v4M200 298v4M220 298v4M240 298v4M260 298v4M280 298v4M300 298v4M320 298v4M340 298v4M360 298v4M380 298v4M400 298v4M420 298v4M440 298v4M460 298v4M480 298v4M500 298v4M520 298v4M540 298v4M560 298v4M580 298v4M298 20h4M298 40h4M298 60h4M298 80h4M298 100h4M298 120h4M298 140h4M298 160h4M298 180h4M298 200h4M298 220h4M298 240h4M298 260h4M298 280h4M298 300h4M298 320h4M298 340h4M298 360h4M298 380h4M298 400h4M298 420h4M298 440h4M298 460h4M298 480h4M298 500h4M298 520h4"/></svg>
+  <div id="object"></div>
+  <div class="vb"><span id="vname"></span><span>Three.js</span><span id="vno"></span></div>
+  <button id="vclose" aria-label="Close the 3D view‖關閉 3D 檢視"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</dialog>
+<script src="pages.js"></script>
+<script src="book.js"></script>
+</body>
+</html>
