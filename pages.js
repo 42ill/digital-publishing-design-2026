@@ -114,7 +114,7 @@ const LEAVES = [
     b: { cls: 'dark hole', no: nm('Inside cover', '封面內側'), html: `<div class="board"></div><div class="win"></div>` } },
 
   // one clear sheet with a frosted finish between the cover and the index
-  { m: 'film', frost: true, f: { cls: 'film', no: nm('Frosted sheet', '磨砂頁'), html: at(0, 0, 600, 600, 'frosted') }, b: { cls: 'film', no: nm('Frosted sheet', '磨砂頁'), html: at(0, 0, 600, 600, 'frosted') } },
+  { m: 'film', frost: true, f: { cls: 'film matte', no: nm('Frosted sheet', '磨砂頁'), html: at(0, 0, 600, 600, 'frosted') }, b: { cls: 'film matte', no: nm('Frosted sheet', '磨砂頁'), html: at(0, 0, 600, 600, 'frosted') } },
 
   { m: 'paper', f: { cls: 'R', no: 'A-001', style: '--hair:rgb(18 18 18/.26)', html: index + `<div class="haze" aria-hidden="true" inert><div>${index}</div></div>` },
     b: opener('01', 'MONSTER', tx('Poster', '海報'), [[tx('Format', '格式'), '842 × 1191 pt'], [tx('Ratio', '比例'), tx('Golden, 1:1.618', '黃金比例 1:1.618')]], 'A-100') },

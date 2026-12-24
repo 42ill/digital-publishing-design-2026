@@ -69,8 +69,8 @@ function copy(face) {
 }
 function launch(i, from) {
   const m = LEAVES[i].m, n = m === 'board' ? 1 : (flights.size > 1 ? 6 : 12), M = MAT[m], w = LEAVES[i].w || 1, s = from === 'R' ? 1 : -1;
-  const el = document.createElement('div'); el.className = 'leaf ' + m + 'leaf' + (m === 'tissue' || LEAVES[i].frost ? ' meet' : '') + (LEAVES[i].stay && queue.length + flights.size > 2 ? ' many' : '');
-  const lap = m === 'tissue' || LEAVES[i].frost ? 0 : 1, strips = [], proto = [copy(faces[i][0]), copy(faces[i][1])];
+  const el = document.createElement('div'); el.className = 'leaf ' + m + 'leaf' + (m === 'tissue' ? ' meet' : LEAVES[i].frost ? ' frostleaf' : '') + (LEAVES[i].stay && queue.length + flights.size > 2 ? ' many' : '');
+  const lap = m === 'tissue' ? 0 : 1, strips = [], proto = [copy(faces[i][0]), copy(faces[i][1])];
   for (let k = 0; k < n; k++) {
     const st = document.createElement('div'); st.className = 'strip'; st.style.width = `calc(var(--S)*${w / n})`;
     const sh = [];

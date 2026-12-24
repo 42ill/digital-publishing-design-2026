@@ -79,7 +79,8 @@ l-zh,:root[lang^=zh] l-en{display:none}:root[lang^=zh] l-zh{display:inline}
 /* clear film: nothing on it is opaque except the stickers */
 .film{background:linear-gradient(112deg,rgb(255 255 255/.13) 0,rgb(255 255 255/.02) 22%,transparent 46%,rgb(255 255 255/.07) 60%,transparent 74%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5),inset 0 0 0 2px rgb(0 0 0/.07)}
 /* frosted sheet: the veil is on the sheet; the page below shows its soft copy as far as the sheet covers it (--gr, set by book.js) */
-.frosted{background:url(assets/p02-grain.webp) 0 0/calc(102*var(--u)),linear-gradient(112deg,rgb(255 255 255/.47),rgb(255 255 255/.41));box-shadow:inset 0 0 0 1px rgb(255 255 255/.7)}
+.frosted{background:url(assets/p02-grain.webp) 0 0/calc(102*var(--u)),#fff;opacity:.44}
+.film.matte{background:none;box-shadow:none}
 .haze{inset:0;overflow:hidden;background:#c9c9c9;pointer-events:none;clip-path:inset(0 calc((1 - var(--gr,0))*100%) 0 0)}.haze>div{position:absolute;inset:0;filter:blur(calc(5*var(--u)))}.haze>div>*{position:absolute}
 .film.mount{background:none;box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}
 .slide{transform:translate(calc(var(--px)*var(--d)*var(--u)),calc(var(--py)*var(--d)*var(--u)))}
@@ -182,6 +183,8 @@ input[type=range]::-moz-range-thumb{width:15px;height:28px;background:linear-gra
 .side.f.o{right:-1px}.side.f.i{left:-1px}.side.b.o{left:-1px}.side.b.i{right:-1px}
 /* thin paper would show that overlap as a line, so its strips meet with a single device pixel */
 .meet .side.f.o{right:calc(-1*var(--lap))}.meet .side.f.i{left:0}.meet .side.b.o{left:calc(-1*var(--lap))}.meet .side.b.i{right:0}
+/* the frosted sheet bends as a solid one and turns see-through as a whole, so its joints never show */
+.frostleaf{opacity:.44;transform-style:flat;perspective:calc(3000*var(--u));perspective-origin:0 50%}.frostleaf .frosted{opacity:1}.frostleaf .sh{--c:#000}
 .sh{position:absolute;inset:0;opacity:0;will-change:opacity;--c:#000}
 .sh.s{background:linear-gradient(90deg,var(--c),transparent)}.sh.e{background:linear-gradient(270deg,var(--c),transparent)}
 .filmleaf .sh{--c:#fff}.many .sh{display:none}.tissueleaf .sh,.cast.tissue{top:calc(30*var(--u));bottom:auto;height:calc(516*var(--u))}.strip .film{background:none}
