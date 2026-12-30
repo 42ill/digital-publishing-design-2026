@@ -2,7 +2,7 @@
 // DQ.jacket(stage, slider, button) builds the scene inside stage. DQ.cover (cover.js) is the printed sheet.
 window.DQ = window.DQ || {};
 DQ.jacket = async (stage, slider, go) => {
-const THREE = await import('three');
+const { THREE } = DQ.lib; // three.js in this folder
 // All sizes in millimetres, from the printed cover: 210 + 42 + 210 wide, 297 tall.
 const W = 210, S = 42, H = 297, HALF = W + S / 2;
 const NOVEL = 'No muchos años después de la pasión de nuestro Redentor y Salvador Jesucristo, fue un rey cristiano en la pequeña Bretaña, por nombre llamado Garinter, el cual, siendo en la ley de la verdad, de mucha devoción y buenas maneras era acompañado. La razón de la sinrazón que a mi razón se hace, de tal manera mi razón enflaquece, que con razón me quejo de la vuestra fermosura. Los altos cielos que de vuestra divinidad divinamente con las estrellas os fortifican y os hacen merecedora del merecimiento que merece la vuestra grandeza.';

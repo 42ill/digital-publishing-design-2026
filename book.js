@@ -168,7 +168,7 @@ function land(F) {
 /* ---------- going places ---------- */
 const wantOf = i => i < target ? 'L' : 'R';
 function go(c, sd, quiet) {
-  viewer.shut(true); c = clamp(c, 0, N); target = c; if (Math.abs(c - PROP0) < 7) viewer.warm(); side = c === 0 ? 'R' : c === N ? 'L' : sd || 'R';
+  viewer.shut(true); c = clamp(c, 0, N); target = c; if (Math.abs(c - PROP0) < 7) viewer.warm(); else viewer.clear(); side = c === 0 ? 'R' : c === N ? 'L' : sd || 'R';
   for (const F of flights.values()) if (F.want !== wantOf(F.i) || F.mode !== 'auto') drive(F, wantOf(F.i));
   const todo = []; dq.warm(c); for (let i = 0; i < N; i++) if ((state[i] === 'R' || state[i] === 'L') && state[i] !== wantOf(i)) todo.push(i);
   if (todo.length && wantOf(todo[0]) === 'R') todo.reverse();
@@ -264,11 +264,113 @@ function plot(force) {
 }
 const ghost = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return { x: 600 * (.72 * t + .12 * Math.sin(t * 3)), z: 600 * .62 * t * t }; });
 
+/* ---------- loading the 3D pieces ---------- */
+const PROP3D = '3d/props3d.js', SWATCH = 'paper-study/paper-swatch.js', DQX = 'don-quixote/', JACKETS = [DQX + 'three.js', DQX + 'jacket.js', DQX + 'cover.js'], KNIGHT = [DQX + 'three.js', DQX + 'knight.js'];
+const BYTES = { '3d/props3d.js': 959942, 'paper-study/paper-swatch.js': 872284, 'don-quixote/three.js': 792677, 'don-quixote/jacket.js': 12365, 'don-quixote/cover.js': 543075, 'don-quixote/knight.js': 117151 }; // file sizes, for the percentage only
+// what this browser can draw: 'ok', 'slow' (no graphics card behind it) or 'none'
+let can = '';
+const gpu = again => {
+  if (can && !again) return can;
+  try {
+    const c = document.createElement('canvas').getContext('webgl2'); if (!c) return can = 'none';
+    const by = c.getParameter(c.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || c.RENDERER); c.getExtension('WEBGL_lose_context')?.loseContext();
+    return can = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(by) ? 'slow' : 'ok';
+  } catch { return can = 'none'; }
+};
+// need(files, tell): download and run scripts once each. A download that stalls or breaks is tried again; tell(0–1) follows the progress
+const need = (() => {
+  const all = {}, nap = t => new Promise(r => setTimeout(r, t));
+  const pull = async it => { // download it, counting the bytes; gives the address of what arrived
+    if (!location.protocol.startsWith('http')) return;
+    const stop = new AbortController(); let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 15000); };
+    try {
+      alive(); const r = await fetch(it.src, { signal: stop.signal, priority: 'high' }), rd = r.ok && r.body?.getReader(), got = []; if (!rd) return;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; alive(); got.push(value); it.n += value.length; it.tell.forEach(f => f()); }
+      return URL.createObjectURL(new Blob(got, { type: 'text/javascript' }));
+    } finally { clearTimeout(timer); }
+  };
+  const run = src => new Promise((ok, no) => {
+    const s = document.createElement('script'), end = f => { clearTimeout(timer); s.onload = s.onerror = null; f(); }, bad = () => end(() => { s.remove(); no(new Error('could not load ' + src)); }), timer = setTimeout(bad, 45000);
+    s.src = src; s.fetchPriority = 'high'; s.onload = () => end(ok); s.onerror = bad; document.head.append(s);
+  });
+  const one = src => all[src] ??= (() => {
+    const it = { src, n: 0, tell: new Set() };
+    it.done = (async () => {
+      for (let k = 0; ; k++) try { it.n = 0; const got = await pull(it).catch(() => {});
+        if (got) { const ok = await run(got).then(() => true, () => false); URL.revokeObjectURL(got); if (ok) return; } // where that is not allowed, the usual way
+        await run(src); it.n = BYTES[src]; return; } catch (e) { if (k === 2) { delete all[src]; throw e; } await nap(700 * 2 ** k); }
+    })();
+    return it;
+  })();
+  return async (files, tell) => {
+    const its = files.map(one), sum = files.reduce((a, f) => a + BYTES[f], 0), f = () => tell(Math.min(1, its.reduce((a, it) => a + it.n, 0) / sum));
+    if (tell) { its.forEach(it => it.tell.add(f)); f(); }
+    try { await Promise.all(its.map(it => it.done)); } finally { if (tell) its.forEach(it => it.tell.delete(f)); }
+  };
+})();
+// what a 3D piece is doing, in words: in the title block of the viewer, and in a corner of pages with 3D on them
+const SAY = {
+  load: p => tx(`Loading 3D ${p}%`, `載入 3D ${p}%`), make: () => tx('Preparing 3D', '準備 3D 中'), wait: () => tx('Preparing 3D, still working', '準備 3D 中，請再稍候'),
+  net: () => tx('3D not downloaded', '3D 沒有下載成功'), gl: () => tx('Still picture', '靜態圖'), bad: () => tx('3D stopped', '3D 已停止'),
+};
+const WHY = {
+  net: tx('The 3D files could not be downloaded. Check the connection, then try again.', '3D 檔案沒有下載成功。請確認網路後再試一次。'),
+  gl: tx('This browser has 3D graphics (WebGL) turned off, so a still picture is shown. Turn on hardware acceleration in the browser settings, or open the book in another browser.', '這個瀏覽器關閉了 3D 繪圖（WebGL），因此顯示靜態圖。請在瀏覽器設定開啟硬體加速，或改用其他瀏覽器。'),
+  bad: tx('The graphics card stopped drawing this piece, so a still picture is shown.', '顯示卡停止繪製這個物件，因此顯示靜態圖。'),
+};
+const AGAIN = tx('Try again', '再試一次');
+const note = host => {
+  const e = document.createElement('div'); e.className = 'note3d'; e.hidden = true; host.append(e); let timer = 0, redo = null;
+  e.onclick = ev => { ev.stopPropagation(); if (ev.target.closest('button')) { e.hidden = true; redo?.(); } };
+  return { e, say(k, f = 0, again) { // nothing flashes up when the wait is short
+    redo = again; if (!k || WHY[k]) { clearTimeout(timer); timer = 0; } if (!k) { e.hidden = true; return; }
+    e.innerHTML = WHY[k] ? `<p>${WHY[k]}</p>${again ? `<button>${AGAIN}</button>` : ''}` : SAY[k](Math.floor(f * 100));
+    if (WHY[k]) e.hidden = false; else if (e.hidden) timer ||= setTimeout(() => { timer = 0; e.hidden = false; }, 500);
+  } };
+};
+
 /* ---------- 3D viewer: one format for every object ---------- */
 const PROP0 = LEAVES.findIndex(l => l.b.no === 'A-102') + 3;
 const viewer = (() => {
-  const el = $('#viewer'), box = $('#object'), made = {}, asked = {}; let from = null, right = true;
-  const warm = (src = '3d/props3d.js') => { if (asked[src]) return; asked[src] = true; const s = document.createElement('script'); s.src = src; s.onerror = () => { asked[src] = false; s.remove(); }; document.head.append(s); };
+  const el = $('#viewer'), box = $('#object'), state = $('#vstate'), bar = $('#vbar'), why = $('#vwhy'), made = {}, lost = {}; let from = null, right = true, turn = 0;
+  const warm = (src = PROP3D) => { if (gpu() !== 'none') need([src]).catch(() => {}); };
+  const say = (k, f = 0) => {
+    el.dataset.state = k; state.innerHTML = SAY[k]?.(Math.floor(f * 100)) ?? 'Three.js'; bar.style.transform = `scaleX(${k === 'load' ? f : k === 'make' || k === 'wait' ? 1 : 0})`;
+    why.hidden = !WHY[k]; if (WHY[k]) why.innerHTML = `<p>${WHY[k]}</p><button>${AGAIN}</button>`;
+  };
+  const build = (key, p) => {
+    const o = made[key] = document.createElement(p.jacket || p.paper ? 'div' : 'prop-3d');
+    if (p.jacket) { o.className = 'jacket3d'; o.tabIndex = -1; o.innerHTML = '<div class="live3d"><img src="assets/dq-jacket.webp" alt="" fetchpriority="high"></div><div class="wrapctl"><input type="range" min="0" max="1000" value="0"></div>'; }
+    else if (p.paper) { o.className = 'sample'; o.innerHTML = `<img src="paper-study/posters/${key}.webp" alt="" fetchpriority="high"><paper-swatch material="${p.paper[0]}" tone="${p.paper[1]}" poster="none"${gpu() === 'slow' ? ' dpr=".6" samples="32"' : ''}></paper-swatch>`; } // without a graphics card: coarser and fewer passes
+    else { o.setAttribute('model', key); if (gpu() === 'slow') o.setAttribute('lite', ''); o.innerHTML = `<img src="3d/${key}.webp" alt="" fetchpriority="high">`; }
+    box.append(o); return o;
+  };
+  const drop = key => { const o = made[key]; if (!o) return; delete made[key]; o.remove(); const r = o.renderer; if (r) { r.dispose(); r.forceContextLoss(); } };
+  // settles when the piece has drawn itself, or has given up
+  const drawn = o => new Promise((ok, no) => {
+    const t = o.querySelector('paper-swatch') || o, look = () => t.hasAttribute('failed') ? end(no) : (t.hasAttribute('ready') || t.hasAttribute('live')) && end(ok), m = new MutationObserver(look), end = f => { m.disconnect(); f(); };
+    m.observe(t, { attributes: true }); look();
+  });
+  const watch = (key, o) => { // the drawing context can be taken away later: build the piece again, and give up after the second time
+    const t = o.querySelector('paper-swatch') || o, m = new MutationObserver(() => {
+      if (made[key] !== o) return m.disconnect(); if (!t.hasAttribute('failed')) return;
+      m.disconnect(); lost[key] = (lost[key] || 0) + 1; drop(key); if (el.open && el.dataset.key === key) lost[key] < 3 ? fill(key) : (build(key, PROPS[key]), say('bad')); });
+    m.observe(t, { attributes: true });
+  };
+  async function fill(key) {
+    const p = PROPS[key], me = ++turn, now = () => me === turn && el.open; let slow = 0;
+    let o = made[key]; for (const k in made) made[k].hidden = k !== key;
+    if (o && (p.jacket ? dq.scenes.jacket?.it : o.querySelector('paper-swatch[live]') || o.hasAttribute('ready'))) { say('done'); if (p.jacket) dq.wrap(o); return; }
+    if (gpu() === 'none') { if (!o) build(key, p); return say('gl'); }
+    o ||= build(key, p); o.querySelector('input')?.setAttribute('aria-label', tr('How far the jacket is wrapped‖包覆進度'));
+    say('load', 0);
+    try { await need(p.jacket ? JACKETS : [p.paper ? SWATCH : PROP3D], f => now() && say(f < 1 ? 'load' : 'make', f)); } catch { if (now()) say('net'); return; }
+    if (!now()) return; say('make'); slow = setTimeout(() => now() && say('wait'), 9000);
+    try { await (p.jacket ? dq.wrap(o) : drawn(o)); if (!p.jacket) watch(key, o); if (now()) say('done'); }
+    catch { if (made[key] === o && !p.jacket) { drop(key); if (now()) build(key, p); } if (now()) say('bad'); }
+    finally { clearTimeout(slow); }
+  }
+  why.onclick = e => { const key = el.dataset.key; if (!e.target.closest('button')) return; if (gpu(true) === 'none') { say('make'); setTimeout(() => el.open && say('gl'), 400); return; } lost[key] = 0; if (!PROPS[key].jacket) drop(key); fill(key); };
   const place = () => { if (!el.open) return; const r = book.getBoundingClientRect(); el.style.left = r.left + (right ? S : 0) + 'px'; el.style.top = r.top + 'px'; };
   // the sheet grows out of the object that was clicked
   const grow = () => { const a = from.getBoundingClientRect(), b = el.getBoundingClientRect(), k = Math.max(.12, a.width / b.width);
@@ -276,31 +378,27 @@ const viewer = (() => {
   const open = b => {
     const key = b.dataset.prop, p = PROPS[key]; if (el.open || queue.length || d) return;
     for (const F of [...flights.values()]) land(F); // sheets still settling lie down at once
-    from = b; right = !!b.closest('.front'); if (!p.jacket) warm(p.paper && SWATCH); dq.rest(); samples3d.rest();
-    if (!made[key]) {
-      const o = made[key] = document.createElement(p.jacket ? 'div' : p.paper ? 'paper-swatch' : 'prop-3d');
-      if (p.jacket) { o.className = 'jacket3d'; o.tabIndex = -1; o.innerHTML = '<div class="live3d"><img src="assets/dq-jacket.webp" alt=""></div><div class="wrapctl"><input type="range" min="0" max="1000" value="0"></div>'; }
-      else if (p.paper) { o.setAttribute('material', p.paper[0]); o.setAttribute('tone', p.paper[1]); } else { o.setAttribute('model', key); o.innerHTML = `<img src="3d/${key}.webp" alt="">`; }
-      box.append(o);
-    }
-    for (const k in made) made[k].hidden = k !== key;
-    made[key].querySelector('input')?.setAttribute('aria-label', tr('How far the jacket is wrapped‖包覆進度')); $('#vname').textContent = tr(p.name); $('#vno').textContent = p.no; el.setAttribute('aria-label', tr(p.name));
-    el.showModal(); place(); made[key].focus({ preventScroll: true }); if (p.jacket) dq.wrap(made[key]);
+    from = b; right = !!b.closest('.front'); dq.rest(); samples3d.rest();
+    el.dataset.key = key; $('#vname').textContent = tr(p.name); $('#vno').textContent = p.no; el.setAttribute('aria-label', tr(p.name));
+    el.showModal(); place(); fill(key); made[key].focus({ preventScroll: true });
     if (!calm.matches) el.animate(grow(), { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' });
   };
   const shut = now => {
-    if (!el.open || el.dataset.out) return; const end = () => { delete el.dataset.out; el.close(); dq.unwrap(); if (!running) { samples3d.wake(); dq.wake(); } };
+    if (!el.open || el.dataset.out) return; const end = () => { delete el.dataset.out; turn++; el.close(); dq.unwrap(); if (!running) { samples3d.wake(); dq.wake(); } };
     if (now || calm.matches || !from.isConnected) return end();
     el.dataset.out = 1; el.animate(grow().reverse(), { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { end(); a.cancel(); }, end);
   };
   el.addEventListener('cancel', e => { e.preventDefault(); shut(); }); el.addEventListener('click', e => { if (e.target === el) shut(); }); $('#vclose').onclick = () => shut();
-  return { el, open, shut, place, warm };
+  // far from its page a piece gives its memory back
+  const clear = () => { if (!el.open) for (const k in made) if (made[k].renderer) drop(k); };
+  return { el, open, shut, place, warm, clear, lost(k, over) { if (el.open && el.dataset.key === k) over ? say('bad') : fill(k); } };
 })();
 
 /* ---------- paper samples: live on the page, but only while the spread lies still ---------- */
-const SWATCH = 'paper-study/paper-swatch.js', PAPER0 = LEAVES.findIndex(l => l.b.no === 'A-208') + 1;
+const PAPER0 = LEAVES.findIndex(l => l.b.no === 'A-208') + 1;
 const samples3d = (() => {
-  const cells = [...flat.querySelectorAll('.cell>.prop')]; let lit = null;
+  const cells = [...flat.querySelectorAll('.cell>.prop')]; let lit = null, tries = 0;
+  const chip = note(faces[PAPER0 - 1][1]); chip.e.classList.add('low');
   const rest = () => { for (const b of cells) if (b.sw) b.sw.visible = false; };
   // the dahlia photo is stored inside the component; read it here, because some hosts block fetch() on data: addresses
   const get = window.fetch;
@@ -310,12 +408,22 @@ const samples3d = (() => {
     // have the pictures of the neighbouring sheets decoded before they are turned
     for (let i = Math.max(0, target - 2); i < Math.min(N, target + 2); i++) for (const f of faces[i]) for (const m of f.querySelectorAll('img:not(.boil)')) { m.loading = 'eager'; m.decode?.().catch(() => {}); }
     if (Math.abs(target - PAPER0) > 4) { for (const b of cells) if (b.sw) { b.sw.remove(); b.sw = null; } return; }
-    viewer.warm(SWATCH); if (viewer.el.open) return;
-    for (const b of cells) {
-      const r = b.getBoundingClientRect(), on = r.width && r.right > 0 && r.left < innerWidth;
-      if (!on) { b.sw?.remove(); b.sw = null; continue; }
-      if (!b.sw) { const [m, t] = PROPS[b.dataset.prop].paper, o = b.sw = document.createElement('paper-swatch'); o.setAttribute('material', m); o.setAttribute('tone', t); o.setAttribute('poster', 'none'); b.append(o); }
-      else if (b.sw.start) { b.sw.visible = true; b.sw.start(); }
+    if (gpu() !== 'ok') return; // eight samples at once need a graphics card; without one the pictures stay, and a click still opens the 3D
+    const here = cells.filter(b => { const r = b.getBoundingClientRect(), on = r.width && r.right > 0 && r.left < innerWidth; if (!on || b.sw?.hasAttribute('failed')) { b.sw?.remove(); b.sw = null; } return on; });
+    if (!here.length || viewer.el.open) { need([SWATCH]).catch(() => {}); return; }
+    need([SWATCH], f => chip.say(f < 1 ? 'load' : '', f)).then(() => { chip.say(); if (!running && !viewer.el.open) next(here.filter(b => b.isConnected && b.getBoundingClientRect().width)); }, () => chip.say('net', 0, wake));
+  };
+  // start them two by two, so that a weaker card is not asked for all eight at once
+  const next = list => {
+    if (running || viewer.el.open) return; let left = 0; const go = () => { if (!--left) next(list.slice(2)); };
+    for (const b of list.slice(0, 2)) {
+      left++;
+      if (b.sw) { if (b.sw.start) { b.sw.visible = true; b.sw.start(); } setTimeout(go); continue; }
+      const [m, tone] = PROPS[b.dataset.prop].paper, o = b.sw = document.createElement('paper-swatch'); let said = false;
+      const done = () => { if (!said) { said = true; clearTimeout(timer); go(); } }, timer = setTimeout(done, 5000);
+      o.setAttribute('material', m); o.setAttribute('tone', tone); o.setAttribute('poster', 'none');
+      new MutationObserver(() => { if (o.hasAttribute('live')) done(); else if (o.hasAttribute('failed') && b.sw === o) { o.remove(); b.sw = null; done(); if (tries++ < 8) setTimeout(() => running || wake(), 600); } }).observe(o, { attributes: true });
+      b.append(o);
     }
   };
   // the light follows the pointer over a sample; the page itself keeps the drag
@@ -329,18 +437,30 @@ const samples3d = (() => {
 
 /* ---------- Don Quixote: jacket (A-301), title that becomes a knight (A-302), afterimage across A-303 ---------- */
 const dq = (() => {
-  const JACKET = LEAVES.findIndex(l => l.f.no === 'A-301'), word = $('#word'), ghost = $('#ghost'), all = $('#turnall'), back = $('#restack'), got = {}, scenes = {};
-  const file = f => got[f] ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'don-quixote/' + f; s.onload = ok; s.onerror = () => { delete got[f]; s.remove(); no(); }; document.head.append(s); });
-  const once = (k, f) => scenes[k] ??= f().then(o => scenes[k].it = o, e => { delete scenes[k]; throw e; });
+  const JACKET = LEAVES.findIndex(l => l.f.no === 'A-301'), word = $('#word'), ghost = $('#ghost'), all = $('#turnall'), back = $('#restack'), scenes = {}, lost = {};
+  const chips = { title: note(word.parentNode), ghost: note(faces[GROUND][0]) };
+  // builds a scene once. If its drawing context is taken away it is thrown out, and built again when it is next wanted
+  const once = (k, files, el, f, tell) => scenes[k] ??= (async () => {
+    if (gpu() === 'none') throw 'gl'; try { await need(files, tell); } catch { throw 'net'; } tell?.(1);
+    await new Promise(r => setTimeout(r, 60)); // building it holds the page up for a moment: let the words on screen be drawn first
+    let o; try { o = await f(); } catch (e) { console.warn(k, e); el.querySelectorAll('canvas').forEach(c => c.remove()); throw 'bad'; }
+    const c = o.renderer.domElement; c.addEventListener('webglcontextlost', () => {
+      o.stop(); if (k === 'ghost') stop(true); c.remove(); delete scenes[k]; (k === 'jacket' ? el.parentNode : el).classList.remove('ready', 'awake'); lost[k] = (lost[k] || 0) + 1;
+      if (k === 'jacket') setTimeout(() => viewer.lost(k, lost[k] > 2), 800); else if (lost[k] < 3) setTimeout(() => running || wake(), 800);
+    });
+    return scenes[k].it = o;
+  })().catch(e => { delete scenes[k]; throw e; });
   const seen = el => { const r = el.getBoundingClientRect(); return r.width > 0 && Math.min(r.right, innerWidth) - Math.max(r.left, 0) > r.width * .4; };
   const canvas = (el, o) => { el.querySelector('canvas').paint = o.paint; o.stop(); return o; };
   // opens in the 3D viewer: it starts flat and wraps itself round the book each time
-  const jacket = el => once('jacket', async () => { await Promise.all([file('jacket.js'), file('cover.js')]); return canvas(el, await DQ.jacket(el.firstElementChild, el.querySelector('input'), document.createElement('button'))); });
-  const wrap = el => jacket(el).then(o => { if (viewer.el.open && !el.hidden) { o.reset(); el.classList.add('ready'); o.start(); } }, () => {});
-  const title = () => once('title', async () => { await file('knight.js'); return canvas(word, await DQ.knight({ mount: word.firstChild, transparent: true, lie: true, hole: false, fit: 1.6, seq: ['encabritado'], once: true, onlay: () => word.classList.remove('awake') })); });
-  const after = () => once('ghost', async () => { await file('knight.js'); const o = await DQ.knight({ mount: ghost, ghost: true }); o.stop(); return o; });
+  const jacket = el => once('jacket', JACKETS, el.firstElementChild, async () => { return canvas(el, await DQ.jacket(el.firstElementChild, el.querySelector('input'), document.createElement('button'))); });
+  const wrap = el => jacket(el).then(o => { if (viewer.el.open && !el.hidden) { o.reset(); el.classList.add('ready'); o.start(); } });
+  const title = tell => once('title', KNIGHT, word, async () => { return canvas(word, await DQ.knight({ mount: word.firstChild, transparent: true, lie: true, hole: false, fit: 1.6, seq: ['encabritado'], once: true, onlay: () => word.classList.remove('awake') })); }, tell);
+  const after = tell => once('ghost', KNIGHT, ghost, async () => { const o = await DQ.knight({ mount: ghost, ghost: true }); o.stop(); return o; }, tell);
   // fetch the code a few pages ahead
-  const warm = c => { if (c >= JACKET - 3 && c <= GROUND + 2) { file('jacket.js').catch(() => {}); file('cover.js').catch(() => {}); file('knight.js').catch(() => {}); import('three').catch(() => {}); } };
+  const warm = c => { if (c >= JACKET - 3 && c <= GROUND + 2) { if (gpu() !== 'none') need([...JACKETS, ...KNIGHT]).catch(() => {}); } };
+  // for a click that has to wait: say how far it is, and why if it fails
+  const asking = async (k, make, again) => { const c = chips[k], tell = f => c.say(f < 1 ? 'load' : 'make', f); lost[k] = 0; if (gpu(true) !== 'none' && !scenes[k]?.it) need(KNIGHT, tell).catch(() => {}); try { const o = await make(); c.say(); return o; } catch (e) { c.say(WHY[e] ? e : 'bad', 0, again); throw e; } };
   const live = (el, make, key) => {
     if (seen(el)) make().then(o => { if (!running && seen(el)) { el.classList.add('ready'); o.start(); } }, () => {});
     else if (scenes[key]?.it && el.classList.contains('ready')) { el.classList.remove('ready', 'awake'); const o = scenes[key].it; (o.still || o.reset)(); o.stop(); } // from the beginning next time
@@ -352,13 +472,13 @@ const dq = (() => {
   const wide = (z, now) => { book.classList.toggle('wide', z && single); if (!single) return; book.style.transition = now ? 'none' : 'transform .8s cubic-bezier(.3,.1,.2,1)'; book.style.transform = z ? `scale(${(stage.clientWidth - 16) / 2 / S})` : `translate3d(${-cam * S / 2}px,0,0)`; }; // small screens draw back to show both pages
   const play = async () => {
     if (on) return another(); if (queue.length || d || asked) return; for (const F of [...flights.values()]) land(F);
-    asked = true; let o; try { o = await after(); } catch { return; } finally { asked = false; }
+    asked = true; let o; try { o = await asking('ghost', after, play); } catch { return; } finally { asked = false; }
     if (target !== GROUND || flights.size || queue.length) return;
     o.reset(); o.start(); on = true; book.classList.add('play'); wide(true); label();
   };
-  const stop = now => { if (!on) return; on = false; book.classList.remove('play'); wide(false, now); setTimeout(() => { if (!on) scenes.ghost.it.stop(); }, 700); label(); };
+  const stop = now => { if (!on) return; on = false; book.classList.remove('play'); wide(false, now); setTimeout(() => { if (!on) scenes.ghost?.it?.stop(); }, 700); label(); };
   const another = () => scenes.ghost.it.shuffle();
-  const wakeWord = async () => { let o; try { o = await title(); } catch { return; } if (running || !seen(word)) return; word.classList.add('ready'); o.start(); if (o.phase === 'lie' || o.phase === 'lay') { o.wake(); word.classList.add('awake'); } else o.lie(); };
+  const wakeWord = async () => { let o; try { o = await asking('title', title, wakeWord); } catch { return; } if (running || !seen(word)) return; word.classList.add('ready'); o.start(); if (o.phase === 'lie' || o.phase === 'lay') { o.wake(); word.classList.add('awake'); } else o.lie(); };
   const label = () => { const n = target - (GROUND - LETTERS.length), bare = target === GROUND;
     book.classList.toggle('bare', bare); all.innerHTML = on ? tx('Back to the letters', '回到字母片') : target >= GROUND ? '' : tx('Turn all', '全部翻開'); all.hidden = !on && target >= GROUND; back.hidden = on || n < 1 || n > LETTERS.length; };
   all.onclick = () => on ? stop() : target === GROUND ? play() : go(GROUND, 'R'); back.onclick = () => go(GROUND - LETTERS.length, 'R');
@@ -463,6 +583,14 @@ function start(s = {}) {
   const p = s.c != null ? [s.c, s.side] : PLACES[here] || PLACES.cover; go(p[0], p[1], true);
   book.style.transform = `translate3d(${-cam * S / 2}px,0,0)`;
 }
+// the Johan animation is large and only seen under the pointer: fetch it then
+for (const ev of ['pointerover', 'focusin']) flat.addEventListener(ev, e => { const m = e.target.closest?.('.prop')?.querySelector('.boil:not([src])'); if (m) m.src = m.dataset.src; });
+// once the first pages stand, fetch the still pictures of the 3D pieces, then the 3D files one after another, so they are there before they are wanted
+setTimeout(async () => {
+  if (navigator.connection?.saveData) return;
+  await Promise.all(['3d/photo.webp', '3d/cassette.webp', '3d/candy.webp', 'assets/dq-jacket.webp'].map(s => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = s; })));
+  if (gpu() === 'none') return; for (const f of [PROP3D, SWATCH, ...JACKETS, ...KNIGHT]) await need([f]).catch(() => {});
+}, 1500);
 gather(); start(); window.claude?.hot?.ready?.(s => { if (s && s.c != null) start(s); });
 window.flipbook = { dq, viewer, go, next, prev, state, flights, phys };
 }

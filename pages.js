@@ -124,7 +124,7 @@ const LEAVES = [
   { m: 'paper', f: sheet('R', 'MONSTER', tx('Poster', '海報'), 'A-101',
       pic(PX, T, PW, H, 'p01-poster.jpg', nm('Poster for a MONSTER original art exhibition', 'MONSTER 原畫展海報')) + note(30, 44, 158, 380, tx('Golden ratio', '黃金比例'), tx('Six successive golden rectangles divide the layout. The main axis falls at x&nbsp;=&nbsp;508.5.', '版面由六個連續的黃金矩形切出，主軸落在 x = 508.5。'))),
     b: sheet('L', 'MONSTER', tx('Johan', '約翰'), 'A-102', pic(199, T, 401, H, 'p01-johan.webp', nm('Johan, his face covered by torn paper that reads jmenuješ?', '臉被撕紙遮住的約翰，紙上寫著 jmenuješ?'))
-      + prop('photo', 199, T, 401, H, 0, '<img class="boil" src="assets/p01-johan-boil.gif" alt="" loading="lazy" draggable="false">')) },
+      + prop('photo', 199, T, 401, H, 0, '<img class="boil" data-src="assets/p01-johan-boil.gif" alt="" draggable="false">')) },
 
   // A-103: five clear sheets over the ground, 5 in front and 1 next to the ground
   film('A-103.5', slide(5, 287.5, 405.56, 253.33, 113.06)),

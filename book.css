@@ -111,6 +111,11 @@ prop-3d{display:block;width:100%;aspect-ratio:1;outline-offset:-2px}prop-3d[hidd
 .vb{position:absolute;left:calc(12*var(--u));right:calc(12*var(--u));top:calc(546*var(--u));height:calc(42*var(--u));display:flex}
 .vb span{flex:1;display:flex;align-items:center;padding:0 calc(9*var(--u));font:400 calc(10*var(--u)*var(--k))/1.35 var(--mono);white-space:nowrap}.vb span+span{border-left:1px solid rgb(18 18 18/.26)}
 .vb span:last-child{flex:0 0 calc(92*var(--u));color:var(--accent);font-weight:500}
+#vbar{position:absolute;left:calc(12*var(--u));right:calc(12*var(--u));top:calc(546*var(--u) - 1px);height:3px;background:#121212;transform:scaleX(0);transform-origin:0 0;transition:transform .2s linear;pointer-events:none}
+[data-state=make] #vbar,[data-state=wait] #vbar{animation:busy 1.4s ease-in-out infinite}@keyframes busy{50%{opacity:.2}}
+#vwhy,.note3d{font:400 calc(11.5*var(--u)*var(--k))/1.5 var(--sans);color:#121212}#vwhy{position:absolute;left:calc(12*var(--u));right:calc(12*var(--u));bottom:calc(54*var(--u));background:#c9c9c9;border-top:1px solid rgb(18 18 18/.26);padding:calc(9*var(--u));display:flex;gap:calc(20*var(--u));align-items:center;justify-content:space-between}
+#vwhy[hidden],.note3d[hidden]{display:none}#vwhy p,.note3d p{margin:0;max-width:44em}#vwhy button,.note3d button{flex:none;border:1px solid #121212;padding:0 1.2em;min-height:36px;pointer-events:auto}#vwhy button:hover,.note3d button:hover{background:#121212;color:#fff}
+.note3d{position:absolute;left:calc(48*var(--u));bottom:calc(92*var(--u));max-width:calc(420*var(--u));z-index:3;font-family:var(--mono);font-size:calc(10*var(--u)*var(--k));pointer-events:none}.note3d button{margin-top:.8em}.note3d.low{left:calc(20*var(--u));bottom:calc(12*var(--u))}
 #vclose{position:absolute;right:calc(12*var(--u));top:calc(12*var(--u));width:44px;height:44px;display:grid;place-items:center}
 #vclose svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5}#vclose:hover{background:var(--accent);color:#fff}
 
@@ -119,7 +124,7 @@ prop-3d{display:block;width:100%;aspect-ratio:1;outline-offset:-2px}prop-3d[hidd
 .cell .prop:has(paper-swatch[live])>img{opacity:0;transition:opacity .4s .3s}
 .cell .prop::after{inset:10% 12%}.act::after{inset:calc(24*var(--u));pointer-events:none}.play .act::after,#book:not(.bare) .echo .act::after,.live3d.awake .act::after{opacity:0!important}
 .lab.credit{text-align:right;white-space:nowrap;font-size:calc(9*var(--u)*var(--k))}.credit a{text-decoration:underline;text-underline-offset:.15em}
-#object paper-swatch{touch-action:none;position:absolute;left:calc(35*var(--u));top:calc(-20*var(--u));width:calc(440*var(--u))}#object paper-swatch[hidden]{display:none}
+#object .sample{position:absolute;left:calc(35*var(--u));top:calc(-20*var(--u));width:calc(440*var(--u));aspect-ratio:4/5}#object .sample[hidden]{display:none}.sample>*{position:absolute;inset:0;width:100%;height:100%}.sample paper-swatch{touch-action:none}.sample:has(paper-swatch[live])>img{opacity:0;transition:opacity .4s .3s}
 
 /* Don Quixote: 3D that lives on the page. The still picture shows until the scene is ready */
 .live3d img,.live3d canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;pointer-events:none}

@@ -19,8 +19,8 @@ Any static web server works; there is nothing to build. 不需要編譯，用任
 python3 -m http.server 8765
 ```
 
-Then visit http://localhost:8765. An internet connection is needed for the fonts and the Don Quixote 3D scenes.
-接著開啟 http://localhost:8765。字體和 Don Quixote 的 3D 場景需要網路。
+Then visit http://localhost:8765. An internet connection is needed for the fonts only.
+接著開啟 http://localhost:8765。只有字體需要網路。
 
 Turn pages by dragging, clicking the page edge or with the arrow keys. The language switch is in the bottom left corner.
 拖曳、點頁緣或用方向鍵翻頁。左下角可以切換中英文。
@@ -35,7 +35,7 @@ Turn pages by dragging, clicking the page edge or with the arrow keys. The langu
 
 ## Credits 來源
 
-- [Three.js](https://threejs.org), MIT License
+- [Three.js](https://threejs.org), MIT License, included in `don-quixote/`, `3d/` and `paper-study/`
 - Fonts 字體: IBM Plex, Noto Sans TC, IM Fell, from Google Fonts
 - Dahlia photo 大理花照片: [vultilion](https://www.flickr.com/photos/vultilion/6056698931/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped, in black and white 已裁切並轉黑白
 - MONSTER is by Naoki Urasawa. MONSTER 為浦沢直樹的作品。
