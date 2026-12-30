@@ -26,7 +26,7 @@ function speak(v) {
 const faces = LEAVES.map((l, i) => ['f', 'b'].map(s => {
   const d = l[s], e = document.createElement('section');
   e.className = `face ${s === 'f' ? 'front' : 'back'} ${d.cls || ''}`; e.style.cssText = d.style || '';
-  e.innerHTML = d.html; e.setAttribute('aria-label', d.no);
+  e.innerHTML = d.html.replace(/(<img\b[^>]*?) src=/g, '$1 data-src='); e.setAttribute('aria-label', d.no); // the pictures are fetched by pictures() below
   flat.append(e); return e;
 }));
 const state = Array(N).fill('R'); // R, L, fly, limbo
@@ -42,6 +42,7 @@ function refresh() {
   const r = state.filter(s => s === 'R').length, l = state.filter(s => s === 'L').length;
   $('#blockR').classList.toggle('off', !r); $('#blockL').classList.toggle('off', !l);
   frost(); $('#blockR').style.setProperty('--n', r); $('#blockL').style.setProperty('--n', l);
+  pictures.near();
 }
 
 // thin paper blurs what it lies over: hand its reach on both sides to the pages below
@@ -52,6 +53,25 @@ function reach(i) {
   return [clamp(r, 0, 1).toFixed(4), clamp(l, 0, 1).toFixed(4)];
 }
 function frost() { const [r, l] = reach(thin); book.style.setProperty('--fr', r); book.style.setProperty('--fl', l); book.style.setProperty('--gr', reach(matt)[0]); }
+
+/* ---------- pictures: those in view and next to it at once, the others one page at a time, so they do not hold up what is being looked at ---------- */
+const pictures = (() => {
+  const todo = LEAVES.map((_, i) => faces[i].map(f => [...f.querySelectorAll('img[data-src]:not(.boil)')])); let hold = 0, going = false;
+  const get = (i, s) => { for (const m of todo[i][s].splice(0)) { m.src = m.dataset.src; m.removeAttribute('data-src'); } };
+  const leaf = i => { if (i >= 0 && i < N) { get(i, 0); get(i, 1); } };
+  const near = () => { for (let i = target - 2; i < target + 2; i++) leaf(i); faces.forEach((f, i) => f.forEach((e, s) => { if (todo[i][s].length && e.classList.contains('on')) get(i, s); })); };
+  const settled = list => Promise.all(list.map(m => m.complete ? 0 : new Promise(r => { m.addEventListener('load', r, { once: true }); m.addEventListener('error', r, { once: true }); })));
+  const now = () => settled(faces.flatMap((f, i) => i >= target - 2 && i < target + 2 ? f.flatMap(e => [...e.querySelectorAll('img[src]')]) : []));
+  const rest = async () => { // nearest page first; waits while someone is waiting for a 3D piece
+    if (going) return; going = true;
+    for (;;) {
+      await now(); while (hold) await new Promise(r => setTimeout(r, 300));
+      const i = todo.map((x, i) => i).filter(i => todo[i][0].length + todo[i][1].length).sort((a, b) => Math.abs(a + .5 - target) - Math.abs(b + .5 - target))[0]; if (i === undefined) return;
+      const list = todo[i].flat(); leaf(i); await settled(list);
+    }
+  };
+  return { leaf, near, now, rest, hold(n) { hold += n; } };
+})();
 
 /* ---------- a leaf in the air: a chain of points from spine to outer edge ---------- */
 function copy(face) {
@@ -68,7 +88,7 @@ function copy(face) {
   return c;
 }
 function launch(i, from) {
-  const m = LEAVES[i].m, n = m === 'board' ? 1 : (flights.size > 1 ? 6 : 12), M = MAT[m], w = LEAVES[i].w || 1, s = from === 'R' ? 1 : -1;
+  pictures.leaf(i); const m = LEAVES[i].m, n = m === 'board' ? 1 : (flights.size > 1 ? 6 : 12), M = MAT[m], w = LEAVES[i].w || 1, s = from === 'R' ? 1 : -1;
   const el = document.createElement('div'); el.className = 'leaf ' + m + 'leaf' + (m === 'tissue' ? ' meet' : LEAVES[i].frost ? ' frostleaf' : '') + (LEAVES[i].stay && queue.length + flights.size > 2 ? ' many' : '');
   const lap = m === 'tissue' ? 0 : 1, strips = [], proto = [copy(faces[i][0]), copy(faces[i][1])];
   for (let k = 0; k < n; k++) {
@@ -182,7 +202,7 @@ function go(c, sd, quiet) {
     queue = skip ? [...todo.slice(0, 4), ...todo.slice(end)] : todo;
     hidden = skip ? { on: todo[3], list: todo.slice(4, end) } : null; nextLaunch = 0;
   }
-  label(); kick();
+  pictures.near(); label(); kick();
 }
 let hidden = null;
 // one page at a time: the letter slides turn away without the view following them
@@ -304,8 +324,8 @@ const need = (() => {
   })();
   return async (files, tell) => {
     const its = files.map(one), sum = files.reduce((a, f) => a + BYTES[f], 0), f = () => tell(Math.min(1, its.reduce((a, it) => a + it.n, 0) / sum));
-    if (tell) { its.forEach(it => it.tell.add(f)); f(); }
-    try { await Promise.all(its.map(it => it.done)); } finally { if (tell) its.forEach(it => it.tell.delete(f)); }
+    if (tell) { its.forEach(it => it.tell.add(f)); pictures.hold(1); f(); }
+    try { await Promise.all(its.map(it => it.done)); } finally { if (tell) { its.forEach(it => it.tell.delete(f)); pictures.hold(-1); } }
   };
 })();
 // what a 3D piece is doing, in words: in the title block of the viewer, and in a corner of pages with 3D on them
@@ -588,6 +608,7 @@ for (const ev of ['pointerover', 'focusin']) flat.addEventListener(ev, e => { co
 // once the first pages stand, fetch the still pictures of the 3D pieces, then the 3D files one after another, so they are there before they are wanted
 setTimeout(async () => {
   if (navigator.connection?.saveData) return;
+  await pictures.now(); pictures.rest();
   await Promise.all(['3d/photo.webp', '3d/cassette.webp', '3d/candy.webp', 'assets/dq-jacket.webp'].map(s => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = s; })));
   if (gpu() === 'none') return; for (const f of [PROP3D, SWATCH, ...JACKETS, ...KNIGHT]) await need([f]).catch(() => {});
 }, 1500);

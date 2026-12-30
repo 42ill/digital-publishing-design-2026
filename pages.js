@@ -65,7 +65,7 @@ const mag = (side, n, alt, no, title, ...nt) => sheet(side, 'Kusama', title, no,
 
 // two materials per page on the same ground as A-103; the still image shows until the live sample is ready
 const samples = (no, side, list, extra = '') => ({ cls: side, no, html: pic(0, 0, 600, 600, 'p01-ground.webp', '') + list.map(([m, en, zh, , gsm], i) => ['white', 'grey'].map((t, j) =>
-  at(30 + 300 * i, 300 * j - 9, 240, 300, 'cell', `<button class="prop" data-prop="${m}-${t}" aria-label="${PROPS[m + '-' + t].open}"><img src="paper-study/posters/${m}-${t}.webp" alt="" loading="lazy" draggable="false"></button>`)).join('')
+  at(30 + 300 * i, 300 * j - 9, 240, 300, 'cell', `<button class="prop" data-prop="${m}-${t}" aria-label="${PROPS[m + '-' + t].open}"><img src="paper-study/posters/${m}-${t}.webp" alt="" draggable="false"></button>`)).join('')
   + at(61 + 300 * i, 268, 232, 20, 'lab', tx(en, zh) + (gsm && '&emsp;' + gsm))).join('') + extra });
 
 // Flowers: the text sheet is thin translucent paper. --fr / --fl (set by book.js) say how much of the page below it covers, so only that part looks soft.
